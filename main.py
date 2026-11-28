@@ -39,9 +39,12 @@ async def upload_files(files: list[UploadFile] = File(...)) -> dict:
             if not upload.filename:
                 raise HTTPException(status_code=400, detail="A file is missing its name.")
 
-            temporary_path = UPLOAD_DIR / f".{upload.filename}.pdf"
+            endExpr = (upload.filename).rfind(".")
+            fileExtension = (upload.filename)[endExpr:]
+            fileNameInExplorer = upload.filename[:endExpr]
+            temporary_path = UPLOAD_DIR / f".{fileNameInExplorer}{fileExtension}"
             staged_files.append(
-                (temporary_path, f"{upload.filename}.pdf", upload.filename, 0)
+                (temporary_path, f"{fileNameInExplorer}{fileExtension}", upload.filename, 0)
             )
             size = 0
 
