@@ -1,7 +1,6 @@
 # Hack Sheffield 11
 Project
-Team
-hi its matt
+Team UP
 
 ## File Drop
 
