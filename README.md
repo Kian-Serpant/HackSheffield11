@@ -1,2 +1,3 @@
-# HackSheffield11
-project
+# Hack Sheffield 11
+Project 
+Team 
