@@ -1,235 +1,231 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f6f2" />
-    <title>File Drop</title>
-    <style>
-      :root {
-        color-scheme: light;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: #17241f;
-        background: #f5f6f2;
-        font-synthesis: none;
-      }
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Off the Grid</title>
+<style>
+:root{--sky1:#cfe3d0;--sky2:#f1f0dc;--card:#fffdf6;--ink:#1f2a1c;--muted:#5d6b58;--accent:#2f5d3a;--accent-ink:#fff;--line:#d9dcc8;--tree:#7fa882;--tree2:#a3c3a5;--road:#4b4a44;--warn:#b4541a;--good:#2f7a45}
+[data-theme=dark]{--sky1:#0d1713;--sky2:#1b2b22;--card:#16241c;--ink:#e4eddc;--muted:#98a893;--accent:#8bc995;--accent-ink:#0d1713;--line:#2a3d31;--tree:#0a120e;--tree2:#122019;--road:#2b2b28;--warn:#e5985b;--good:#8bc995}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px 16px 150px;color:var(--ink);background:linear-gradient(var(--sky1),var(--sky2)) fixed;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+.wrap{max-width:720px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:0}
+h1{font-size:1.7rem}h2{font-size:1.5rem;margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 12px 40px rgb(0 0 0/10%)}
+.muted{color:var(--muted);font-size:.92rem;margin:4px 0}
+button{font:inherit;font-weight:650;border:0;border-radius:10px;padding:11px 18px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.55;cursor:wait}
+button.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.drop{display:grid;gap:10px;justify-items:center;text-align:center;padding:32px 16px;border:2px dashed var(--line);border-radius:14px;margin:18px 0 6px}
+.drop.over{border-color:var(--accent)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.err{color:var(--warn);min-height:1.4em;margin:8px 0 0}
+textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);background:var(--sky2);border:1.5px solid var(--line);border-radius:10px;resize:vertical}
+[data-theme=dark] textarea{background:#0f1b15}
+.question{font-size:1.1rem;font-weight:600;margin:18px 0 0}
+.verdict{margin-top:16px;padding:16px;border-radius:12px;border:1.5px solid var(--line)}
+.verdict.pass{border-color:var(--good)}.verdict.fail{border-color:var(--warn)}
+.gauge{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+#gauge-fill{height:100%;width:0;background:var(--warn);transition:width .6s}
+.pass #gauge-fill{background:var(--good)}
+.notes{margin:14px 0 0;padding:12px 12px 12px 30px;background:var(--sky2);border-radius:10px;font-size:.93rem}
+.big{font-family:Georgia,serif;font-size:3.4rem;text-align:center;margin:10px 0}
+.center{text-align:center}.spin{display:inline-block;animation:sp 1.4s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.road{position:relative;height:66px;margin:0 22px 22px}
+.line{position:absolute;top:40px;left:-10px;right:-10px;height:10px;background:var(--road);border-radius:5px}
+.line::after{content:"";position:absolute;left:6px;right:6px;top:4px;border-top:2px dashed #e8d27a}
+.pin{position:absolute;top:4px;transform:translateX(-50%);font-size:1.35rem;opacity:.45;filter:grayscale(1);transition:.4s}
+.pin.done,.pin.cur{opacity:1;filter:none}.pin.cur{transform:translateX(-50%) scale(1.3)}
+#car{position:absolute;top:26px;font-size:1.5rem;transform:translateX(-50%);transition:left 1.4s ease}
+.forest{position:fixed;left:0;right:0;bottom:0;width:100%;height:130px;pointer-events:none;z-index:-1}
+#p1 *{fill:var(--tree2)}#p2 *{fill:var(--tree)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg class="forest" aria-hidden="true"><defs>
+<pattern id="p1" width="52" height="100" x="18" y="0" patternUnits="userSpaceOnUse"><path d="M26 10 10 48h10L4 80h44L32 48h10z"/><rect x="23" y="80" width="6" height="20"/></pattern>
+<pattern id="p2" width="70" height="130" patternUnits="userSpaceOnUse"><path d="M35 20 15 66h13L8 106h54L42 66h13z"/><rect x="31" y="106" width="8" height="24"/></pattern>
+</defs><rect width="100%" height="100%" fill="url(#p1)"/><rect width="100%" height="100%" fill="url(#p2)"/></svg>
+<div class="wrap">
+<header><h1>Off the Grid</h1><button id="theme" class="ghost" aria-label="Toggle dark mode">🌙</button></header>
+<div id="road" class="road" hidden><div class="line"></div><div id="stops"></div><div id="car">🚙</div></div>
 
-      * { box-sizing: border-box; }
+<section id="upload" class="card">
+<h2>Pack your slides</h2>
+<p class="muted">Upload your lecture slides as a PDF, and get ready for them to be turned into wonderful road trip, answering questions along the way.</p>
+<div class="drop" id="drop"><strong id="file-name">Drag your slides here</strong>
+<label for="file" class="muted">or <u>choose a file</u> (.pdf)</label>
+<input id="file" type="file" accept=".pdf,.pptx" /></div>
+<p class="err" id="err" role="alert"></p>
+<button id="go" disabled>Start the trip</button>
+</section>
 
-      body {
-        min-height: 100vh;
-        margin: 0;
-        display: grid;
-        place-items: center;
-        padding: 32px 18px;
-      }
+<section id="loading" class="card center" hidden>
+<div class="big"><span class="spin">🧭</span></div><h2>Planning your route…</h2>
+<p class="muted">Reading the slides and picking the stops. This can take up to a minute.</p>
+</section>
 
-      main {
-        width: min(100%, 620px);
-        padding: 42px;
-        border: 1px solid #e4e8e1;
-        border-radius: 22px;
-        background: #fff;
-        box-shadow: 0 18px 60px rgb(25 48 36 / 8%);
-      }
+<section id="stop" class="card" hidden>
+<p class="muted" id="kicker"></p><h2 id="title"></h2><p class="muted" id="slides"></p>
+<p class="question" id="question"></p>
+<textarea id="answer" rows="5" placeholder="Explain it in your own words…" aria-label="Your answer"></textarea>
+<div class="row"><button id="submit">Check my answer</button><button id="notes-btn" class="ghost" hidden>Show map notes</button></div>
+<div id="verdict" class="verdict" hidden aria-live="polite">
+<div class="gauge"><div id="gauge-fill"></div></div>
+<p id="feedback"></p><p class="muted" id="hint"></p>
+<button id="next" hidden></button></div>
+<ul id="notes" class="notes" hidden></ul>
+</section>
 
-      .eyebrow {
-        margin: 0 0 12px;
-        color: #35805d;
-        font-size: 0.76rem;
-        font-weight: 750;
-        letter-spacing: 0.13em;
-        text-transform: uppercase;
-      }
+<section id="pause" class="card center" hidden>
+<div class="big">🌿</div><h2>Touch grass!</h2>
+<p class="muted" id="tip"></p><div class="big" id="clock">0:00</div>
+<button id="resume" class="ghost">Skip break</button>
+</section>
 
-      h1 { margin: 0; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -0.05em; }
-      .intro { margin: 12px 0 28px; color: #66736c; line-height: 1.6; }
+<section id="finish" class="card center" hidden>
+<div class="big">⛺</div><h2>You made it to camp!</h2>
+<p id="summary"></p><button id="again">Plan another trip</button>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const VIEWS=["upload","loading","stop","pause","finish"];
+const TIPS=["Look out a window and find something green.","Drink some water and stretch your shoulders.","Take a short walk. Your slides will wait.","Rest your eyes: look at something far away for 20 seconds."];
+let journey=null,file=null,si=0,qi=0,tries=0,totalTries=0,plan=null,timer=null;
 
-      .dropzone {
-        display: grid;
-        justify-items: center;
-        gap: 12px;
-        padding: 36px 20px;
-        border: 1.5px dashed #b6c8bc;
-        border-radius: 16px;
-        background: #f8faf7;
-        text-align: center;
-        transition: border-color 150ms ease, background 150ms ease;
-      }
+function show(v){VIEWS.forEach(x=>$(x).hidden=x!==v);$("road").hidden=!journey||v==="upload"||v==="loading"}
+function setErr(m){$("err").textContent=m}
 
-      .dropzone.dragging { border-color: #31835b; background: #eff8f1; }
-      .icon { color: #35805d; font-size: 2rem; line-height: 1; }
-      .dropzone strong { font-size: 1rem; }
-      .dropzone span { color: #748078; font-size: 0.88rem; }
+// theme
+function setTheme(t){document.documentElement.dataset.theme=t;$("theme").textContent=t==="dark"?"☀️":"🌙";try{localStorage.setItem("theme",t)}catch{}}
+let saved;try{saved=localStorage.getItem("theme")}catch{}
+setTheme(saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+$("theme").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 
-      .choose, button {
-        border: 0;
-        border-radius: 10px;
-        background: #236a48;
-        color: white;
-        cursor: pointer;
-        font: inherit;
-        font-weight: 650;
-      }
+// upload
+function pick(f){
+  if(!f)return;
+  if(!/\.(pdf|pptx)$/i.test(f.name))return setErr("Please choose a .pdf or .pptx file.");
+  if(f.size>25*1024*1024)return setErr("That file is over the 25 MB limit.");
+  file=f;setErr("");$("file-name").textContent=f.name;$("go").disabled=false;
+}
+$("file").onchange=e=>pick(e.target.files[0]);
+["dragenter","dragover"].forEach(n=>$("drop").addEventListener(n,e=>{e.preventDefault();$("drop").classList.add("over")}));
+["dragleave","drop"].forEach(n=>$("drop").addEventListener(n,e=>{e.preventDefault();$("drop").classList.remove("over")}));
+$("drop").addEventListener("drop",e=>pick(e.dataTransfer.files[0]));
 
-      .choose { padding: 10px 16px; }
-      .choose:hover, button:hover { background: #19573a; }
-      .choose:focus-within, button:focus-visible { outline: 3px solid #a6d4b7; outline-offset: 3px; }
-      input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+$("go").onclick=async()=>{
+  show("loading");
+  const fd=new FormData();fd.append("file",file);
+  try{
+    const r=await fetch("/api/journey",{method:"POST",body:fd});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||"Could not plan the trip.");
+    journey=d;plan=breakPlan(d.slide_count);si=0;totalTries=0;buildRoad();enterStop();
+  }catch(e){journey=null;show("upload");setErr(e.message)}
+};
 
-      .file-list { display: grid; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
-      .file-list li, .result-file {
-        display: flex;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 12px 14px;
-        border-radius: 10px;
-        background: #f5f7f4;
-        overflow-wrap: anywhere;
-      }
+// breaks: longer decks get longer, slightly more frequent breaks
+function breakPlan(n){return{every:n<=15?4:3,minutes:n<=15?2:n<=40?3:5}}
 
-      .file-size { flex: 0 0 auto; color: #748078; font-size: 0.85rem; }
-      .actions { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
-      button { padding: 12px 18px; }
-      button:disabled { cursor: wait; opacity: 0.65; }
-      .status { min-height: 1.4em; margin: 16px 0 0; color: #66736c; font-size: 0.92rem; }
-      .status.error { color: #b42318; }
-      .status.success { color: #236a48; }
-      .results { display: grid; gap: 8px; margin-top: 18px; }
-      .results h2 { margin: 8px 0 0; font-size: 1rem; }
+// road
+function pct(i){const n=journey.stops.length;return n<2?50:i/(n-1)*100}
+function buildRoad(){
+  const box=$("stops");box.replaceChildren();
+  journey.stops.forEach((s,i)=>{
+    const p=document.createElement("span");p.className="pin";p.title=s.title;
+    p.textContent=i===journey.stops.length-1?"⛺":"🌲";p.style.left=pct(i)+"%";box.append(p);
+  });
+  $("car").style.left=pct(0)+"%";
+}
+function updateRoad(){
+  [...$("stops").children].forEach((p,i)=>p.className="pin"+(i<si?" done":i===si?" cur":""));
+  $("car").style.left=pct(si)+"%";
+}
 
-      @media (max-width: 520px) {
-        main { padding: 28px 20px; }
-        .actions { align-items: stretch; flex-direction: column; }
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <p class="eyebrow">Simple, secure file intake</p>
-      <h1>Drop your files.</h1>
-      <p class="intro">Choose files or drag them here to upload. Files are stored on this server with private generated names.</p>
+// stops & questions
+function enterStop(){qi=0;renderQuestion();show("stop");updateRoad()}
+function renderQuestion(){
+  const s=journey.stops[si];tries=0;
+  $("kicker").textContent=`Stop ${si+1} of ${journey.stops.length}`;
+  $("title").textContent=s.title;
+  $("slides").textContent=s.first_slide===s.last_slide?`Slide ${s.first_slide}`:`Slides ${s.first_slide}–${s.last_slide}`;
+  $("question").textContent=s.questions[qi];
+  $("answer").value="";$("answer").disabled=false;
+  $("submit").hidden=false;$("submit").textContent="Check my answer";
+  $("verdict").hidden=true;$("notes").hidden=true;$("notes-btn").hidden=true;
+  $("notes").replaceChildren(...s.key_points.map(k=>{const li=document.createElement("li");li.textContent=k;return li}));
+}
+$("notes-btn").onclick=()=>{$("notes").hidden=!$("notes").hidden};
 
-      <form id="upload-form">
-        <div class="dropzone" id="dropzone">
-          <span class="icon" aria-hidden="true">↑</span>
-          <strong>Drag and drop files here</strong>
-          <span>Up to 10 files, 25 MB each</span>
-          <label class="choose" for="file-input">Choose files</label>
-          <input id="file-input" name="files" type="file" multiple />
-        </div>
-        <ul class="file-list" id="file-list" aria-label="Selected files"></ul>
-        <div class="actions">
-          <button id="submit-button" type="submit" disabled>Upload files</button>
-          <span class="file-size">Files are saved in the server's uploads folder.</span>
-        </div>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
-        <section class="results" id="results" aria-live="polite"></section>
-      </form>
-    </main>
-    <script>
-      const input = document.getElementById("file-input");
-      const dropzone = document.getElementById("dropzone");
-      const fileList = document.getElementById("file-list");
-      const submitButton = document.getElementById("submit-button");
-      const status = document.getElementById("status");
-      const results = document.getElementById("results");
-      let selectedFiles = [];
+async function check(){
+  const answer=$("answer").value.trim();
+  if(answer.length<3)return;
+  const s=journey.stops[si];
+  $("submit").disabled=true;$("submit").textContent="Checking…";
+  try{
+    const r=await fetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({stop_title:s.title,key_points:s.key_points,question:s.questions[qi],answer})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Could not check that answer.");
+    tries++;totalTries++;showVerdict(d);
+  }catch(e){
+    $("verdict").hidden=false;$("verdict").className="verdict fail";
+    $("gauge-fill").style.width="0";$("feedback").textContent=e.message;$("hint").textContent="";$("next").hidden=true;
+    $("submit").textContent="Try again";
+  }finally{$("submit").disabled=false}
+}
+$("submit").onclick=check;
+$("answer").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))check()});
 
-      function formatSize(bytes) {
-        if (bytes < 1024) return `${bytes} B`;
-        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-      }
+function showVerdict(d){
+  const last=qi===journey.stops[si].questions.length-1,end=si===journey.stops.length-1;
+  $("verdict").hidden=false;$("verdict").className="verdict "+(d.passed?"pass":"fail");
+  $("gauge-fill").style.width=d.score*10+"%";
+  $("feedback").textContent=d.feedback;$("hint").textContent=d.hint||"";
+  $("next").hidden=!d.passed;
+  $("next").textContent=!last?"Next question":end?"Reach camp":"Drive on";
+  if(d.passed){$("answer").disabled=true;$("submit").hidden=true;$("notes-btn").hidden=true}
+  else{$("submit").textContent="Try again";$("notes-btn").hidden=tries<2}
+}
 
-      function renderFiles() {
-        fileList.replaceChildren();
-        for (const file of selectedFiles) {
-          const item = document.createElement("li");
-          const name = document.createElement("span");
-          const size = document.createElement("span");
-          name.textContent = file.name;
-          size.className = "file-size";
-          size.textContent = formatSize(file.size);
-          item.append(name, size);
-          fileList.append(item);
-        }
-        submitButton.disabled = selectedFiles.length === 0;
-        status.textContent = "";
-        status.className = "status";
-        results.replaceChildren();
-      }
+$("next").onclick=()=>{
+  const s=journey.stops[si];
+  if(qi<s.questions.length-1){qi++;renderQuestion();return}
+  if(si===journey.stops.length-1){finish();return}
+  if((si+1)%plan.every===0)startBreak();else advance();
+};
+function advance(){si++;enterStop()}
 
-      input.addEventListener("change", () => {
-        selectedFiles = Array.from(input.files);
-        renderFiles();
-      });
+// breaks
+function startBreak(){
+  const end=Date.now()+plan.minutes*60000;
+  $("tip").textContent=TIPS[Math.floor(Math.random()*TIPS.length)];
+  $("resume").textContent="Skip break";show("pause");
+  const tick=()=>{
+    const left=Math.max(0,end-Date.now()),s=Math.ceil(left/1000);
+    $("clock").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+    if(!left){clearInterval(timer);$("resume").textContent="Back on the road"}
+  };
+  tick();clearInterval(timer);timer=setInterval(tick,500);
+}
+$("resume").onclick=()=>{clearInterval(timer);advance()};
 
-      for (const eventName of ["dragenter", "dragover"]) {
-        dropzone.addEventListener(eventName, (event) => {
-          event.preventDefault();
-          dropzone.classList.add("dragging");
-        });
-      }
-      for (const eventName of ["dragleave", "drop"]) {
-        dropzone.addEventListener(eventName, (event) => {
-          event.preventDefault();
-          dropzone.classList.remove("dragging");
-        });
-      }
-      dropzone.addEventListener("drop", (event) => {
-        selectedFiles = Array.from(event.dataTransfer.files);
-        renderFiles();
-      });
-
-      document.getElementById("upload-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (!selectedFiles.length) return;
-
-        const data = new FormData();
-        for (const file of selectedFiles) data.append("files", file);
-
-        submitButton.disabled = true;
-        submitButton.textContent = "Uploading…";
-        status.textContent = "Uploading your files…";
-        status.className = "status";
-        results.replaceChildren();
-
-        try {
-          const response = await fetch("/upload", { method: "POST", body: data });
-          const payload = await response.json();
-          if (!response.ok) throw new Error(payload.detail || "Upload failed.");
-
-          status.textContent = "Your files were uploaded successfully.";
-          status.className = "status success";
-          selectedFiles = [];
-          input.value = "";
-          renderFiles();
-          status.textContent = "Your files were uploaded successfully.";
-          status.className = "status success";
-
-          const heading = document.createElement("h2");
-          heading.textContent = "Uploaded";
-          results.append(heading);
-          for (const file of payload.files) {
-            const item = document.createElement("div");
-            const name = document.createElement("span");
-            const size = document.createElement("span");
-            item.className = "result-file";
-            name.textContent = file.filename;
-            size.className = "file-size";
-            size.textContent = formatSize(file.size_bytes);
-            item.append(name, size);
-            results.append(item);
-          }
-        } catch (error) {
-          status.textContent = error.message || "Upload failed. Please try again.";
-          status.className = "status error";
-        } finally {
-          submitButton.disabled = selectedFiles.length === 0;
-          submitButton.textContent = "Upload files";
-        }
-      });
-    </script>
-  </body>
+// finish
+function finish(){
+  si=journey.stops.length;updateRoad();
+  const n=journey.stops.length;
+  $("summary").textContent=`You cleared all ${n} stops of “${journey.title}” with ${totalTries} answer${totalTries===1?"":"s"} checked.`;
+  show("finish");
+}
+$("again").onclick=()=>{journey=null;file=null;$("file").value="";$("file-name").textContent="Drag your slides here";$("go").disabled=true;show("upload")};
+</script>
+</body>
 </html>
