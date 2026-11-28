@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
 MAX_FILE_SIZE = 25 * 1024 * 1024
-MAX_FILES_PER_REQUEST = 10
+MAX_FILES_PER_REQUEST = 50
 CHUNK_SIZE = 1024 * 1024
 
 app = FastAPI(title="File Drop")
@@ -41,7 +41,7 @@ async def upload_files(files: list[UploadFile] = File(...)) -> dict:
 
             temporary_path = UPLOAD_DIR / f".{uuid.uuid4().hex}.tmp"
             staged_files.append(
-                (temporary_path, f"{uuid.uuid4().hex}.upload", upload.filename, 0)
+                (temporary_path, f"{uuid.uuid4().hex}.pdf", upload.filename, 0)
             )
             size = 0
 
