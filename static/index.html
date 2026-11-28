@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f6f2" />
+    <title>File Drop</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #17241f;
+        background: #f5f6f2;
+        font-synthesis: none;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 32px 18px;
+      }
+
+      main {
+        width: min(100%, 620px);
+        padding: 42px;
+        border: 1px solid #e4e8e1;
+        border-radius: 22px;
+        background: #fff;
+        box-shadow: 0 18px 60px rgb(25 48 36 / 8%);
+      }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        color: #35805d;
+        font-size: 0.76rem;
+        font-weight: 750;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      h1 { margin: 0; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -0.05em; }
+      .intro { margin: 12px 0 28px; color: #66736c; line-height: 1.6; }
+
+      .dropzone {
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        padding: 36px 20px;
+        border: 1.5px dashed #b6c8bc;
+        border-radius: 16px;
+        background: #f8faf7;
+        text-align: center;
+        transition: border-color 150ms ease, background 150ms ease;
+      }
+
+      .dropzone.dragging { border-color: #31835b; background: #eff8f1; }
+      .icon { color: #35805d; font-size: 2rem; line-height: 1; }
+      .dropzone strong { font-size: 1rem; }
+      .dropzone span { color: #748078; font-size: 0.88rem; }
+
+      .choose, button {
+        border: 0;
+        border-radius: 10px;
+        background: #236a48;
+        color: white;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 650;
+      }
+
+      .choose { padding: 10px 16px; }
+      .choose:hover, button:hover { background: #19573a; }
+      .choose:focus-within, button:focus-visible { outline: 3px solid #a6d4b7; outline-offset: 3px; }
+      input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+      .file-list { display: grid; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+      .file-list li, .result-file {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f5f7f4;
+        overflow-wrap: anywhere;
+      }
+
+      .file-size { flex: 0 0 auto; color: #748078; font-size: 0.85rem; }
+      .actions { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+      button { padding: 12px 18px; }
+      button:disabled { cursor: wait; opacity: 0.65; }
+      .status { min-height: 1.4em; margin: 16px 0 0; color: #66736c; font-size: 0.92rem; }
+      .status.error { color: #b42318; }
+      .status.success { color: #236a48; }
+      .results { display: grid; gap: 8px; margin-top: 18px; }
+      .results h2 { margin: 8px 0 0; font-size: 1rem; }
+
+      @media (max-width: 520px) {
+        main { padding: 28px 20px; }
+        .actions { align-items: stretch; flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">Simple, secure file intake</p>
+      <h1>Drop your files.</h1>
+      <p class="intro">Choose files or drag them here to upload. Files are stored on this server with private generated names.</p>
+
+      <form id="upload-form">
+        <div class="dropzone" id="dropzone">
+          <span class="icon" aria-hidden="true">↑</span>
+          <strong>Drag and drop files here</strong>
+          <span>Up to 10 files, 25 MB each</span>
+          <label class="choose" for="file-input">Choose files</label>
+          <input id="file-input" name="files" type="file" multiple />
+        </div>
+        <ul class="file-list" id="file-list" aria-label="Selected files"></ul>
+        <div class="actions">
+          <button id="submit-button" type="submit" disabled>Upload files</button>
+          <span class="file-size">Files are saved in the server's uploads folder.</span>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <section class="results" id="results" aria-live="polite"></section>
+      </form>
+    </main>
+    <script>
+      const input = document.getElementById("file-input");
+      const dropzone = document.getElementById("dropzone");
+      const fileList = document.getElementById("file-list");
+      const submitButton = document.getElementById("submit-button");
+      const status = document.getElementById("status");
+      const results = document.getElementById("results");
+      let selectedFiles = [];
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function renderFiles() {
+        fileList.replaceChildren();
+        for (const file of selectedFiles) {
+          const item = document.createElement("li");
+          const name = document.createElement("span");
+          const size = document.createElement("span");
+          name.textContent = file.name;
+          size.className = "file-size";
+          size.textContent = formatSize(file.size);
+          item.append(name, size);
+          fileList.append(item);
+        }
+        submitButton.disabled = selectedFiles.length === 0;
+        status.textContent = "";
+        status.className = "status";
+        results.replaceChildren();
+      }
+
+      input.addEventListener("change", () => {
+        selectedFiles = Array.from(input.files);
+        renderFiles();
+      });
+
+      for (const eventName of ["dragenter", "dragover"]) {
+        dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropzone.classList.add("dragging");
+        });
+      }
+      for (const eventName of ["dragleave", "drop"]) {
+        dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropzone.classList.remove("dragging");
+        });
+      }
+      dropzone.addEventListener("drop", (event) => {
+        selectedFiles = Array.from(event.dataTransfer.files);
+        renderFiles();
+      });
+
+      document.getElementById("upload-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!selectedFiles.length) return;
+
+        const data = new FormData();
+        for (const file of selectedFiles) data.append("files", file);
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Uploading…";
+        status.textContent = "Uploading your files…";
+        status.className = "status";
+        results.replaceChildren();
+
+        try {
+          const response = await fetch("/upload", { method: "POST", body: data });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.detail || "Upload failed.");
+
+          status.textContent = "Your files were uploaded successfully.";
+          status.className = "status success";
+          selectedFiles = [];
+          input.value = "";
+          renderFiles();
+          status.textContent = "Your files were uploaded successfully.";
+          status.className = "status success";
+
+          const heading = document.createElement("h2");
+          heading.textContent = "Uploaded";
+          results.append(heading);
+          for (const file of payload.files) {
+            const item = document.createElement("div");
+            const name = document.createElement("span");
+            const size = document.createElement("span");
+            item.className = "result-file";
+            name.textContent = file.filename;
+            size.className = "file-size";
+            size.textContent = formatSize(file.size_bytes);
+            item.append(name, size);
+            results.append(item);
+          }
+        } catch (error) {
+          status.textContent = error.message || "Upload failed. Please try again.";
+          status.className = "status error";
+        } finally {
+          submitButton.disabled = selectedFiles.length === 0;
+          submitButton.textContent = "Upload files";
+        }
+      });
+    </script>
+  </body>
+</html>
