@@ -39,9 +39,9 @@ async def upload_files(files: list[UploadFile] = File(...)) -> dict:
             if not upload.filename:
                 raise HTTPException(status_code=400, detail="A file is missing its name.")
 
-            temporary_path = UPLOAD_DIR / f".{uuid.uuid4().hex}.tmp"
+            temporary_path = UPLOAD_DIR / f".{upload.filename}.pdf"
             staged_files.append(
-                (temporary_path, f"{uuid.uuid4().hex}.pdf", upload.filename, 0)
+                (temporary_path, f"{upload.filename}.pdf", upload.filename, 0)
             )
             size = 0
 
