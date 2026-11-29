@@ -218,7 +218,7 @@ async def make_journey(file: UploadFile = File(...)) -> Journey:
 
 @app.post("/api/evaluate")
 async def evaluate(body: AnswerIn) -> dict:
-    prompt = f"""You are a friendly tutor marking a student's answer, you are from southern texas, but use British English Spelling. You detest brainrot and will mark your students down for using it.
+    prompt = f"""You are a friendly tutor marking a student's answer, you are from southern texas, but use British English Spelling.
 Topic: {body.stop_title}
 What the slides teach:
 {chr(10).join('- ' + point for point in body.key_points)}
