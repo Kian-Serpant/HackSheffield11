@@ -11,6 +11,7 @@
         --card: #fffdf6;
         --ink: #1f2a1c;
         --muted: #000000;
+        --muted-highlight: #ffffff;
         --accent: #2f5d3a;
         --accent-ink: #fff;
         --line: #d9dcc8;
@@ -31,6 +32,7 @@
         --card: #16241c;
         --ink: #e4eddc;
         --muted: #ffffff;
+        --muted-highlight: #000000;
         --accent: #8bc995;
         --accent-ink: #0d1713;
         --line: #2a3d31;
@@ -139,6 +141,18 @@
         color: var(--muted);
         font-size: 0.92rem;
         margin: 4px 0;
+      }
+
+      .text-highlight {
+        background-color: var(--muted-highlight);
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        padding: 0 0.2em;
+      }
+
+      .title-highlight {
+        background-color: var(--accent);
+        color: var(--accent-ink);
       }
 
       button {
@@ -469,7 +483,7 @@
 
   <body>
     <header>
-      <h1>Educational Roadtrip with Crazy Hank</h1>
+      <h1><span class="text-highlight title-highlight">Educational Roadtrip with Crazy Hank</span></h1>
 
       <div class="hdr">
         <div class="seg" role="group" aria-label="Difficulty">
@@ -528,22 +542,22 @@
 
       <section id="upload" class="card">
         
-        <h2 style="font-family: Comic Sans MS", "Comic Sans", cursive;>Pack your slides - you're going on a roadtrip!</h2>
+        <h2 style="font-family: Comic Sans MS", "Comic Sans", cursive;><span class="text-highlight">Pack your slides - you're going on a roadtrip!</span></h2>
 
         <p class="muted" style="font-family: Comic Sans MS", "Comic Sans", cursive;>
-          Upload your lecture slides as a PDF or PPTX, and embark on a wonderful roadtrip alongside Crazy Hank, the local conspiracy theorist.
+          <span class="text-highlight">Upload your lecture slides as a PDF or PPTX, and embark on a wonderful roadtrip alongside Crazy Hank, the local conspiracy theorist.</span>
           <br>
           <br>
         </p>
 
         <p class="muted" style="font-family: Comic Sans MS", "Comic Sans", cursive;>
-          Easy is multiple choice. Hard means typing your own answers, marked by AI. Get answers wrong, and you'll run out of fuel before you reach camp!
+          <span class="text-highlight">Easy is multiple choice. Hard means typing your own answers, marked by AI. Get answers wrong, and you'll run out of fuel before you reach camp!</span>
         </p>
 
         <div class="drop" id="drop">
-          <strong id="file-name">Drag your file here</strong>
+          <strong><span class="text-highlight" id="file-name">Drag your file here</span></strong>
 
-          <label for="file" class="muted">or <u>browse files</u></label> 
+          <label for="file" class="muted"><span class="text-highlight">or <u>browse files</u></span></label>
 
           <input id="file" type="file" accept=".pdf,.pptx" />
         </div>
@@ -556,22 +570,22 @@
       <section id="loading" class="card center" hidden>
         <div class="big"><span class="spin">🧭</span></div>
 
-        <h2>Planning your route…</h2>
+        <h2><span class="text-highlight">Planning your route…</span></h2>
 
         <p class="muted">
-          Reading the slides and picking the stops. This can take up to a
-          minute.
+          <span class="text-highlight">Reading the slides and picking the stops. This can take up to a
+          minute.</span>
         </p>
       </section>
 
       <section id="stop" class="card" hidden>
-        <p class="muted" id="kicker"></p>
+        <p class="muted"><span class="text-highlight" id="kicker"></span></p>
 
-        <h2 id="title"></h2>
+        <h2><span class="text-highlight" id="title"></span></h2>
 
-        <p class="muted" id="slides"></p>
+        <p class="muted"><span class="text-highlight" id="slides"></span></p>
 
-        <p class="question" id="question"></p>
+        <p class="question"><span class="text-highlight" id="question"></span></p>
 
         <button id="repeat-question" class="ghost" type="button" hidden>
           🔊 Read question
@@ -599,7 +613,7 @@
 
           <p id="feedback"></p>
 
-          <p class="muted" id="hint"></p>
+          <p class="muted"><span class="text-highlight" id="hint"></span></p>
 
           <button id="next" hidden></button>
         </div>
