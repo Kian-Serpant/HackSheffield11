@@ -106,6 +106,14 @@
         box-shadow: 0 12px 40px rgb(0 0 0/10%);
       }
 
+      [data-theme="dark"] #upload {
+        background-color: var(--card);
+        background-image: url("/static/DarkModeBackground.png");
+        background-position: center;
+        background-size: cover;
+        background-repeat: no-repeat;
+      }
+
       body:has(#upload:not([hidden])) {
         display: flex;
         flex-direction: column;
@@ -447,7 +455,8 @@
       #car {
         position: absolute;
         top: 26px;
-        font-size: 1.5rem;
+        width: 48px;
+        height: auto;
         transform: translateX(-50%);
         transition: left 1.4s ease;
       }
@@ -559,7 +568,7 @@
 
         <div id="stops"></div>
 
-        <div id="car">🚙</div>
+        <img id="car" src="/static/van.png" alt="Van" />
       </div>
 
       <section id="upload" class="card">

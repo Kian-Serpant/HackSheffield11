@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from elevenlabs import ElevenLabs
 from google import genai
@@ -21,6 +22,7 @@ MODEL = "gemini-3.5-flash-lite"
 PASS_SCORE = 6
 
 app = FastAPI(title="Off the Grid")
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 
 class Question(BaseModel):
