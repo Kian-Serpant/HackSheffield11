@@ -19,6 +19,12 @@
         --road: #4b4a44;
         --warn: #b4541a;
         --good: #2f7a45;
+        #upload h2 {text-align: center;}
+        #upload p {text-align: center;}
+        #go {
+  display: block;
+  margin: 0 auto;
+}
       }
 
       [data-theme="dark"] {
@@ -98,6 +104,30 @@
         border-radius: 18px;
         padding: 28px;
         box-shadow: 0 12px 40px rgb(0 0 0/10%);
+      }
+
+      body:has(#upload:not([hidden])) {
+        display: flex;
+        flex-direction: column;
+        padding: 20px 0 0;
+      }
+
+      body:has(#upload:not([hidden])) .wrap {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+      }
+
+      body:has(#upload:not([hidden])) header {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto 18px;
+      }
+
+      body:has(#upload:not([hidden])) #upload {
+        flex: 1;
+        border-radius: 18px 18px 0 0;
       }
 
       .muted {
@@ -533,23 +563,28 @@
       </div>
 
       <section id="upload" class="card">
-        <h2>Pack your slides</h2>
+        
+        <h2 style="font-family: Comic Sans MS", "Comic Sans", cursive;> YEEEEEEHAAWWWWW</h2>
 
-        <p class="muted">
+        <p class="muted" style="font-family: Comic Sans MS", "Comic Sans", cursive;>
           Upload your lecture slides as a PDF, and get ready for them to be
           turned into wonderful road trip, answering questions along the way.
+          REPLACE THIS AI TEXT WITH NORMAL STUFF
+          <br>
+          <br>
         </p>
 
-        <p class="muted">
+        <p class="muted" style="font-family: Comic Sans MS", "Comic Sans", cursive;>
           Easy is multiple choice. Hard means typing your own answers, marked by
           AI. Pick one before you start, as it stays locked for the whole trip.
           Every answer burns fuel, so don't run dry before camp.
+          REPLACE THIS AI TEXT WITH NORMAL STUFF
         </p>
 
         <div class="drop" id="drop">
-          <strong id="file-name">Drag your slides here</strong>
+          <strong id="file-name">Drag your file here</strong>
 
-          <label for="file" class="muted">or <u>choose a file</u> (.pdf)</label>
+          <label for="file" class="muted">or <u>browse files</u></label> 
 
           <input id="file" type="file" accept=".pdf,.pptx" />
         </div>
