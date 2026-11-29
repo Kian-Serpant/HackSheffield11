@@ -10,7 +10,8 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;padding:20px 16px 150px;color:var(--ink);background:linear-gradient(var(--sky1),var(--sky2)) fixed;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
 .wrap{max-width:720px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.hdr{display:flex;gap:8px;align-items:center}
 h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:0}
 h1{font-size:1.7rem}h2{font-size:1.5rem;margin-bottom:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 12px 40px rgb(0 0 0/10%)}
@@ -18,6 +19,10 @@ h1{font-size:1.7rem}h2{font-size:1.5rem;margin-bottom:4px}
 button{font:inherit;font-weight:650;border:0;border-radius:10px;padding:11px 18px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 button:hover{filter:brightness(1.1)}button:disabled{opacity:.55;cursor:wait}
 button.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.seg{display:flex;gap:6px}
+.seg button{padding:7px 12px;font-size:.85rem;background:transparent;color:var(--accent);border:1.5px solid var(--line)}
+.seg button:disabled{cursor:not-allowed}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
 .drop{display:grid;gap:10px;justify-items:center;text-align:center;padding:32px 16px;border:2px dashed var(--line);border-radius:14px;margin:18px 0 6px}
@@ -27,9 +32,13 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);background:var(--sky2);border:1.5px solid var(--line);border-radius:10px;resize:vertical}
 [data-theme=dark] textarea{background:#0f1b15}
 .question{font-size:1.1rem;font-weight:600;margin:18px 0 0}
+.options{display:grid;gap:8px;margin-top:12px}
+.opt{display:flex;gap:10px;align-items:center;text-align:left;background:var(--sky2);color:var(--ink);border:1.5px solid var(--line);font-weight:500}
+.opt.good{border-color:var(--good)}.opt.bad{border-color:var(--warn);opacity:.7}
+.let{flex:none;width:22px;height:22px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:5px;font-size:.72rem;font-weight:700}
 .verdict{margin-top:16px;padding:16px;border-radius:12px;border:1.5px solid var(--line)}
 .verdict.pass{border-color:var(--good)}.verdict.fail{border-color:var(--warn)}
-.gauge{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.gauge{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-bottom:10px}
 #gauge-fill{height:100%;width:0;background:var(--warn);transition:width .6s}
 .pass #gauge-fill{background:var(--good)}
 .notes{margin:14px 0 0;padding:12px 12px 12px 30px;background:var(--sky2);border-radius:10px;font-size:.93rem}
@@ -53,12 +62,17 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 <pattern id="p2" width="70" height="130" patternUnits="userSpaceOnUse"><path d="M35 20 15 66h13L8 106h54L42 66h13z"/><rect x="31" y="106" width="8" height="24"/></pattern>
 </defs><rect width="100%" height="100%" fill="url(#p1)"/><rect width="100%" height="100%" fill="url(#p2)"/></svg>
 <div class="wrap">
-<header><h1>Off the Grid</h1><button id="theme" class="ghost" aria-label="Toggle dark mode">🌙</button></header>
+<header><h1>Off the Grid</h1>
+<div class="hdr"><div class="seg" role="group" aria-label="Difficulty">
+<button id="m-easy" aria-pressed="true" title="Multiple choice">Easy</button>
+<button id="m-hard" aria-pressed="false" title="Type your own answers">Hard</button></div>
+<button id="theme" class="ghost" aria-label="Toggle dark mode">🌙</button></div></header>
 <div id="road" class="road" hidden><div class="line"></div><div id="stops"></div><div id="car">🚙</div></div>
 
 <section id="upload" class="card">
 <h2>Pack your slides</h2>
 <p class="muted">Upload your lecture slides as a PDF, and get ready for them to be turned into wonderful road trip, answering questions along the way.</p>
+<p class="muted">Easy is multiple choice. Hard means typing your own answers, marked by AI. Pick one before you start, as it stays locked for the whole trip.</p>
 <div class="drop" id="drop"><strong id="file-name">Drag your slides here</strong>
 <label for="file" class="muted">or <u>choose a file</u> (.pdf)</label>
 <input id="file" type="file" accept=".pdf,.pptx" /></div>
@@ -74,10 +88,12 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 <section id="stop" class="card" hidden>
 <p class="muted" id="kicker"></p><h2 id="title"></h2><p class="muted" id="slides"></p>
 <p class="question" id="question"></p>
+<div class="options" id="options"></div>
+<div id="open">
 <textarea id="answer" rows="5" placeholder="Explain it in your own words…" aria-label="Your answer"></textarea>
-<div class="row"><button id="submit">Check my answer</button><button id="notes-btn" class="ghost" hidden>Show map notes</button></div>
+<div class="row"><button id="submit">Check my answer</button><button id="notes-btn" class="ghost" hidden>Show map notes</button></div></div>
 <div id="verdict" class="verdict" hidden aria-live="polite">
-<div class="gauge"><div id="gauge-fill"></div></div>
+<div class="gauge" id="gauge"><div id="gauge-fill"></div></div>
 <p id="feedback"></p><p class="muted" id="hint"></p>
 <button id="next" hidden></button></div>
 <ul id="notes" class="notes" hidden></ul>
@@ -98,7 +114,7 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 const $=id=>document.getElementById(id);
 const VIEWS=["upload","loading","stop","pause","finish"];
 const TIPS=["Look out a window and find something green.","Drink some water and stretch your shoulders.","Take a short walk. Your slides will wait.","Rest your eyes: look at something far away for 20 seconds."];
-let journey=null,file=null,si=0,qi=0,tries=0,totalTries=0,plan=null,timer=null;
+let journey=null,file=null,si=0,qi=0,tries=0,totalTries=0,plan=null,timer=null,mode="easy";
 
 function show(v){VIEWS.forEach(x=>$(x).hidden=x!==v);$("road").hidden=!journey||v==="upload"||v==="loading"}
 function setErr(m){$("err").textContent=m}
@@ -127,10 +143,23 @@ $("go").onclick=async()=>{
   try{
     const r=await fetch("/api/journey",{method:"POST",body:fd});
     const d=await r.json();
-    if(!r.ok)throw new Error(d.detail||"Could not plan the trip.");
-    journey=d;plan=breakPlan(d.slide_count);si=0;totalTries=0;buildRoad();enterStop();
+    if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Could not plan the trip.");
+    journey=d;plan=breakPlan(d.slide_count);si=0;totalTries=0;buildRoad();lockMode(true);enterStop();
   }catch(e){journey=null;show("upload");setErr(e.message)}
 };
+
+// difficulty: easy = multiple choice, hard = typed answer marked by Gemini
+function lockMode(on){
+  $("m-easy").disabled=on;$("m-hard").disabled=on;
+  $("m-easy").title=$("m-hard").title=on?"Difficulty is locked during a trip":"";
+}
+function setMode(m){
+  if(journey)return;
+  mode=m;$("m-easy").setAttribute("aria-pressed",m==="easy");$("m-hard").setAttribute("aria-pressed",m==="hard");
+}
+$("m-easy").onclick=()=>setMode("easy");$("m-hard").onclick=()=>setMode("hard");
+function Q(){const x=journey.stops[si].questions[qi];return typeof x==="string"?{prompt:x,options:[]}:x}
+function isEasy(){return mode==="easy"&&(Q().options||[]).length===4}
 
 // breaks: longer decks get longer, slightly more frequent breaks
 function breakPlan(n){return{every:n<=15?4:3,minutes:n<=15?2:n<=40?3:5}}
@@ -153,11 +182,18 @@ function updateRoad(){
 // stops & questions
 function enterStop(){qi=0;renderQuestion();show("stop");updateRoad()}
 function renderQuestion(){
-  const s=journey.stops[si];tries=0;
+  const s=journey.stops[si],q=Q(),e=isEasy();tries=0;
   $("kicker").textContent=`Stop ${si+1} of ${journey.stops.length}`;
   $("title").textContent=s.title;
   $("slides").textContent=s.first_slide===s.last_slide?`Slide ${s.first_slide}`:`Slides ${s.first_slide}–${s.last_slide}`;
-  $("question").textContent=s.questions[qi];
+  $("question").textContent=q.prompt;
+  $("options").hidden=!e;$("open").hidden=e;
+  $("options").replaceChildren(...(e?q.options:[]).map((o,k)=>{
+    const b=document.createElement("button");b.type="button";b.className="opt";
+    const l=document.createElement("span");l.className="let";l.textContent="ABCD"[k];
+    const t=document.createElement("span");t.textContent=o;b.append(l,t);
+    b.onclick=()=>choose(o,b);return b;
+  }));
   $("answer").value="";$("answer").disabled=false;
   $("submit").hidden=false;$("submit").textContent="Check my answer";
   $("verdict").hidden=true;$("notes").hidden=true;$("notes-btn").hidden=true;
@@ -165,19 +201,32 @@ function renderQuestion(){
 }
 $("notes-btn").onclick=()=>{$("notes").hidden=!$("notes").hidden};
 
+function choose(o,b){
+  const q=Q();totalTries++;
+  if(o.toLowerCase()!==q.answer.toLowerCase()){
+    b.classList.add("bad");b.disabled=true;
+    $("verdict").hidden=false;$("verdict").className="verdict fail";$("gauge").hidden=true;
+    $("feedback").textContent="Not quite. Try another answer.";$("hint").textContent="";$("next").hidden=true;
+    return;
+  }
+  b.classList.add("good");
+  for(const x of $("options").children)x.disabled=true;
+  showVerdict({passed:true,score:10,feedback:`Correct! ${q.explanation||""}`,hint:""});
+}
+
 async function check(){
   const answer=$("answer").value.trim();
   if(answer.length<3)return;
-  const s=journey.stops[si];
+  const s=journey.stops[si],q=Q();
   $("submit").disabled=true;$("submit").textContent="Checking…";
   try{
-    const r=await fetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({stop_title:s.title,key_points:s.key_points,question:s.questions[qi],answer})});
+    const r=await fetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(60000),
+      body:JSON.stringify({stop_title:s.title,key_points:s.key_points,question:q.prompt,reference:q.answer?`${q.answer}. ${q.explanation||""}`:"",answer})});
     const d=await r.json();
     if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Could not check that answer.");
     tries++;totalTries++;showVerdict(d);
   }catch(e){
-    $("verdict").hidden=false;$("verdict").className="verdict fail";
+    $("verdict").hidden=false;$("verdict").className="verdict fail";$("gauge").hidden=false;
     $("gauge-fill").style.width="0";$("feedback").textContent=e.message;$("hint").textContent="";$("next").hidden=true;
     $("submit").textContent="Try again";
   }finally{$("submit").disabled=false}
@@ -188,7 +237,7 @@ $("answer").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctr
 function showVerdict(d){
   const last=qi===journey.stops[si].questions.length-1,end=si===journey.stops.length-1;
   $("verdict").hidden=false;$("verdict").className="verdict "+(d.passed?"pass":"fail");
-  $("gauge-fill").style.width=d.score*10+"%";
+  $("gauge").hidden=isEasy();$("gauge-fill").style.width=d.score*10+"%";
   $("feedback").textContent=d.feedback;$("hint").textContent=d.hint||"";
   $("next").hidden=!d.passed;
   $("next").textContent=!last?"Next question":end?"Reach camp":"Drive on";
@@ -225,7 +274,7 @@ function finish(){
   $("summary").textContent=`You cleared all ${n} stops of “${journey.title}” with ${totalTries} answer${totalTries===1?"":"s"} checked.`;
   show("finish");
 }
-$("again").onclick=()=>{journey=null;file=null;$("file").value="";$("file-name").textContent="Drag your slides here";$("go").disabled=true;show("upload")};
+$("again").onclick=()=>{journey=null;lockMode(false);file=null;$("file").value="";$("file-name").textContent="Drag your slides here";$("go").disabled=true;show("upload")};
 </script>
 </body>
 </html>
