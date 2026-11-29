@@ -1,17 +1,19 @@
-import io
+import asyncio
 import os
+import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from google import genai
-from google.genai import types
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
+UPLOAD_DIR = BASE_DIR / "uploads"
 MAX_FILE_SIZE = 25 * 1024 * 1024
 MODEL = "gemini-3.5-flash-lite"
-PASS_SCORE = 6  # out of 10
+PASS_SCORE = 6
+
 app = FastAPI(title="Off the Grid")
 
 
@@ -42,43 +44,80 @@ class AnswerIn(BaseModel):
     answer: str = Field(min_length=1, max_length=2000)
 
 
-async def ask(contents, schema):
+@app.get("/", response_class=FileResponse)
+async def home() -> FileResponse:
+    return FileResponse(BASE_DIR / "static" / "index.html")
+
+
+def get_client() -> genai.Client:
     if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
         raise HTTPException(500, "GEMINI_API_KEY is not set on the server.")
+    return genai.Client()
+
+
+def parse_json_output(output_text: str, schema: type[BaseModel]) -> BaseModel:
+    text = output_text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
     try:
-        client = genai.Client()
-        response = await client.aio.models.generate_content(
-            model=MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json", response_schema=schema
-            ),
-        )
-        if response.parsed is None:
-            raise ValueError("empty response")
-        return response.parsed
-    except HTTPException:
-        raise
-    except Exception as e:
-        print("GEMINI ERROR:", repr(e))
-        raise HTTPException(502, "The AI request failed. Check the server terminal.")
+        return schema.model_validate_json(text)
+    except Exception as error:
+        raise HTTPException(502, "The AI returned an invalid response.") from error
 
 
-def pptx_to_text(data: bytes) -> tuple[str, int]:
-    from pptx import Presentation
+async def ask_text(prompt: str, schema: type[BaseModel]) -> BaseModel:
+    client = get_client()
 
-    prs = Presentation(io.BytesIO(data))
-    parts = []
-    for i, slide in enumerate(prs.slides, 1):
-        texts = [
-            sh.text_frame.text
-            for sh in slide.shapes
-            if sh.has_text_frame and sh.text_frame.text.strip()
-        ]
-        if slide.has_notes_slide and slide.notes_slide.notes_text_frame.text.strip():
-            texts.append("Speaker notes: " + slide.notes_slide.notes_text_frame.text)
-        parts.append(f"--- Slide {i} ---\n" + "\n".join(texts))
-    return "\n\n".join(parts), len(prs.slides)
+    def create_interaction() -> BaseModel:
+        try:
+            interaction = client.interactions.create(
+                model=MODEL,
+                input=[{"type": "text", "text": prompt}],
+            )
+            return parse_json_output(interaction.output_text, schema)
+        except HTTPException:
+            raise
+        except Exception as error:
+            print("GEMINI ERROR:", repr(error))
+            raise HTTPException(
+                502, "The AI request failed. Check the server terminal."
+            ) from error
+
+    return await asyncio.to_thread(create_interaction)
+
+
+async def ask_document(
+    file_path: Path,
+    mime_type: str,
+    prompt: str,
+    schema: type[BaseModel],
+) -> BaseModel:
+    client = get_client()
+
+    def create_interaction() -> BaseModel:
+        try:
+            uploaded_file = client.files.upload(file=str(file_path))
+            interaction = client.interactions.create(
+                model=MODEL,
+                input=[
+                    {
+                        "type": "document",
+                        "uri": uploaded_file.uri,
+                        "mime_type": uploaded_file.mime_type or mime_type,
+                    },
+                    {"type": "text", "text": prompt},
+                ],
+            )
+            return parse_json_output(interaction.output_text, schema)
+        except HTTPException:
+            raise
+        except Exception as error:
+            print("GEMINI ERROR:", repr(error))
+            raise HTTPException(
+                502, "The AI request failed. Check the server terminal."
+            ) from error
+
+    return await asyncio.to_thread(create_interaction)
 
 
 JOURNEY_PROMPT = """You are planning a study road trip from lecture slides.
@@ -87,15 +126,10 @@ Split the slides into 3-10 stops, each covering consecutive slides on one topic
 - title: a short, friendly topic name
 - first_slide / last_slide: the slide range (1-based)
 - key_points: 3-5 self-contained sentences stating what the slides teach
-  (these will be used later to mark the student's answers)
-- questions: 1-2 questions that test understanding (why/how/compare), not
-  memorising wording. Each must be answerable from the slides alone.
-Also return title (the lecture topic) and slide_count (total slides)."""
-
-
-@app.get("/", response_class=FileResponse)
-async def home() -> FileResponse:
-    return FileResponse(BASE_DIR / "static" / "index.html")
+- questions: 1-2 questions that test understanding (why/how/compare)
+Also return title (the lecture topic) and slide_count (total slides).
+Return only valid JSON matching this structure:
+{"title":"string","slide_count":0,"stops":[{"title":"string","first_slide":1,"last_slide":1,"key_points":["string"],"questions":["string"]}]}"""
 
 
 @app.post("/api/journey")
@@ -107,21 +141,27 @@ async def make_journey(file: UploadFile = File(...)) -> Journey:
         raise HTTPException(413, "That file is over the 25 MB limit.")
 
     if name.endswith(".pdf") and data[:5] == b"%PDF-":
-        contents = [
-            types.Part.from_bytes(data=data, mime_type="application/pdf"),
-            JOURNEY_PROMPT,
-        ]
+        mime_type = "application/pdf"
     elif name.endswith(".pptx") and data[:2] == b"PK":
-        try:
-            text, count = pptx_to_text(data)
-        except Exception:
-            raise HTTPException(400, "Could not read that .pptx file.")
-        contents = [f"The deck has {count} slides.\n\n{text}", JOURNEY_PROMPT]
+        mime_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
     else:
         raise HTTPException(400, "Please upload a .pdf or .pptx file.")
 
-    journey = await ask(contents, Journey)
-    journey.stops = [s for s in journey.stops if s.questions]
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    temp_path = UPLOAD_DIR / f".{uuid.uuid4().hex}{Path(name).suffix}"
+    temp_path.write_bytes(data)
+    try:
+        journey = await ask_document(
+            temp_path,
+            mime_type,
+            JOURNEY_PROMPT,
+            Journey,
+        )
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+    assert isinstance(journey, Journey)
+    journey.stops = [stop for stop in journey.stops if stop.questions]
     if not journey.stops:
         raise HTTPException(502, "The AI could not plan stops from that file.")
     return journey
@@ -132,7 +172,7 @@ async def evaluate(body: AnswerIn) -> dict:
     prompt = f"""You are a friendly tutor marking a student's answer.
 Topic: {body.stop_title}
 What the slides teach:
-{chr(10).join('- ' + p for p in body.key_points)}
+{chr(10).join('- ' + point for point in body.key_points)}
 
 Question: {body.question}
 
@@ -145,8 +185,11 @@ ANSWER>>>
 Score understanding from 0 to 10. Accept different wording; penalise wrong or
 missing ideas. feedback: 1-2 encouraging sentences on what they got right or
 missed. hint: if the score is below {PASS_SCORE}, a nudge toward the idea they
-missed without giving the full answer; otherwise an empty string."""
-    verdict = await ask(prompt, Verdict)
+missed without giving the full answer; otherwise an empty string.
+Return only valid JSON:
+{{"score":0,"feedback":"string","hint":"string"}}"""
+    verdict = await ask_text(prompt, Verdict)
+    assert isinstance(verdict, Verdict)
     score = max(0, min(10, verdict.score))
     return {
         "score": score,
