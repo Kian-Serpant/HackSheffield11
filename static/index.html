@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Off the Grid</title>
+    <title>Educational Roadtrip with Crazy Hank</title>
     <style>
       :root {
         --sky1: #cfe3d0;
@@ -14,8 +14,6 @@
         --accent: #2f5d3a;
         --accent-ink: #fff;
         --line: #d9dcc8;
-        --tree: #7fa882;
-        --tree2: #a3c3a5;
         --road: #4b4a44;
         --warn: #b4541a;
         --good: #2f7a45;
@@ -36,8 +34,6 @@
         --accent: #8bc995;
         --accent-ink: #0d1713;
         --line: #2a3d31;
-        --tree: #0a120e;
-        --tree2: #122019;
         --road: #2b2b28;
         --warn: #e5985b;
         --good: #8bc995;
@@ -52,7 +48,12 @@
         min-height: 100vh;
         padding: 20px 16px 150px;
         color: var(--ink);
-        background: linear-gradient(var(--sky1), var(--sky2)) fixed;
+        background-color: var(--sky1);
+        background-image: url("/static/LightModeBackground.png");
+        background-position: center;
+        background-size: cover;
+        background-attachment: fixed;
+        background-repeat: no-repeat;
         font-family:
           ui-sans-serif,
           system-ui,
@@ -60,6 +61,10 @@
           "Segoe UI",
           sans-serif;
         line-height: 1.55;
+      }
+
+      [data-theme="dark"] body {
+        background-image: url("/static/DarkModeBackground.png");
       }
 
       .wrap {
@@ -80,6 +85,8 @@
         display: flex;
         gap: 8px;
         align-items: center;
+        justify-content: flex-end;
+        margin-left: auto;
       }
 
       h1,
@@ -99,19 +106,11 @@
       }
 
       .card {
-        background: var(--card);
+        background: transparent;
         border: 1px solid var(--line);
         border-radius: 18px;
         padding: 28px;
         box-shadow: 0 12px 40px rgb(0 0 0/10%);
-      }
-
-      [data-theme="dark"] #upload {
-        background-color: var(--card);
-        background-image: url("/static/DarkModeBackground.png");
-        background-position: center;
-        background-size: cover;
-        background-repeat: no-repeat;
       }
 
       body:has(#upload:not([hidden])) {
@@ -461,25 +460,6 @@
         transition: left 1.4s ease;
       }
 
-      .forest {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        width: 100%;
-        height: 130px;
-        pointer-events: none;
-        z-index: -1;
-      }
-
-      #p1 * {
-        fill: var(--tree2);
-      }
-
-      #p2 * {
-        fill: var(--tree);
-      }
-
       @media (prefers-reduced-motion: reduce) {
         * {
           transition: none !important;
@@ -490,32 +470,9 @@
   </head>
 
   <body>
-    <svg class="forest" aria-hidden="true">
-      <defs>
-        <pattern
-          id="p1"
-          width="52"
-          height="100"
-          x="18"
-          y="0"
-          patternUnits="userSpaceOnUse"
-        >
-          <path d="M26 10 10 48h10L4 80h44L32 48h10z" />
-          <rect x="23" y="80" width="6" height="20" />
-        </pattern>
-
-        <pattern id="p2" width="70" height="130" patternUnits="userSpaceOnUse">
-          <path d="M35 20 15 66h13L8 106h54L42 66h13z" />
-          <rect x="31" y="106" width="8" height="24" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#p1)" />
-      <rect width="100%" height="100%" fill="url(#p2)" />
-    </svg>
-
     <div class="wrap">
       <header>
-        <h1>Off the Grid</h1>
+        <h1>Educational Roadtrip with Crazy Hank</h1>
 
         <div class="hdr">
           <div class="seg" role="group" aria-label="Difficulty">
@@ -573,21 +530,16 @@
 
       <section id="upload" class="card">
         
-        <h2 style="font-family: Comic Sans MS", "Comic Sans", cursive;> YEEEEEEHAAWWWWW</h2>
+        <h2 style="font-family: Comic Sans MS", "Comic Sans", cursive;>Pack your slides - you're going on a roadtrip!</h2>
 
         <p class="muted" style="font-family: Comic Sans MS", "Comic Sans", cursive;>
-          Upload your lecture slides as a PDF, and get ready for them to be
-          turned into wonderful road trip, answering questions along the way.
-          REPLACE THIS AI TEXT WITH NORMAL STUFF
+          Upload your lecture slides as a PDF or PPTX, and embark on a wonderful roadtrip alongside Crazy Hank, the local conspiracy theorist.
           <br>
           <br>
         </p>
 
         <p class="muted" style="font-family: Comic Sans MS", "Comic Sans", cursive;>
-          Easy is multiple choice. Hard means typing your own answers, marked by
-          AI. Pick one before you start, as it stays locked for the whole trip.
-          Every answer burns fuel, so don't run dry before camp.
-          REPLACE THIS AI TEXT WITH NORMAL STUFF
+          Easy is multiple choice. Hard means typing your own answers, marked by AI. Get answers wrong, and you'll run out of fuel before you reach camp!
         </p>
 
         <div class="drop" id="drop">
