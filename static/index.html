@@ -45,6 +45,11 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 .big{font-family:Georgia,serif;font-size:3.4rem;text-align:center;margin:10px 0}
 .center{text-align:center}.spin{display:inline-block;animation:sp 1.4s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.fuel{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:.85rem;font-weight:650}
+.fuel[hidden]{display:none}
+.fuelbar{flex:1;height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+#fuel-fill{height:100%;width:100%;background:var(--good);transition:width .5s,background .3s}
+#fuel-fill.low{background:var(--warn)}
 .road{position:relative;height:66px;margin:0 22px 22px}
 .line{position:absolute;top:40px;left:-10px;right:-10px;height:10px;background:var(--road);border-radius:5px}
 .line::after{content:"";position:absolute;left:6px;right:6px;top:4px;border-top:2px dashed #e8d27a}
@@ -67,12 +72,13 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 <button id="m-easy" aria-pressed="true" title="Multiple choice">Easy</button>
 <button id="m-hard" aria-pressed="false" title="Type your own answers">Hard</button></div>
 <button id="theme" class="ghost" aria-label="Toggle dark mode">🌙</button></div></header>
+<div id="fuel" class="fuel" hidden><span>⛽ Fuel</span><div class="fuelbar" id="fuel-bar" role="progressbar" aria-label="Fuel" aria-valuemin="0"><div id="fuel-fill"></div></div><span id="fuel-num"></span></div>
 <div id="road" class="road" hidden><div class="line"></div><div id="stops"></div><div id="car">🚙</div></div>
 
 <section id="upload" class="card">
 <h2>Pack your slides</h2>
 <p class="muted">Upload your lecture slides as a PDF, and get ready for them to be turned into wonderful road trip, answering questions along the way.</p>
-<p class="muted">Easy is multiple choice. Hard means typing your own answers, marked by AI. Pick one before you start, as it stays locked for the whole trip.</p>
+<p class="muted">Easy is multiple choice. Hard means typing your own answers, marked by AI. Pick one before you start, as it stays locked for the whole trip. Every answer burns fuel, so don't run dry before camp.</p>
 <div class="drop" id="drop"><strong id="file-name">Drag your slides here</strong>
 <label for="file" class="muted">or <u>choose a file</u> (.pdf)</label>
 <input id="file" type="file" accept=".pdf,.pptx" /></div>
@@ -99,10 +105,10 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 <ul id="notes" class="notes" hidden></ul>
 </section>
 
-<section id="pause" class="card center" hidden>
-<div class="big">🌿</div><h2>Touch grass!</h2>
-<p class="muted" id="tip"></p><div class="big" id="clock">0:00</div>
-<button id="resume" class="ghost">Skip break</button>
+<section id="over" class="card center" hidden>
+<div class="big">⛽</div><h2>You ran out of fuel!</h2>
+<p id="over-text"></p>
+<div class="row" style="justify-content:center"><button id="retry">Retry this route</button><button id="again2" class="ghost">Plan another trip</button></div>
 </section>
 
 <section id="finish" class="card center" hidden>
@@ -112,11 +118,10 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const VIEWS=["upload","loading","stop","pause","finish"];
-const TIPS=["Look out a window and find something green.","Drink some water and stretch your shoulders.","Take a short walk. Your slides will wait.","Rest your eyes: look at something far away for 20 seconds."];
-let journey=null,file=null,si=0,qi=0,tries=0,totalTries=0,plan=null,timer=null,mode="easy";
+const VIEWS=["upload","loading","stop","over","finish"];
+let journey=null,file=null,si=0,qi=0,tries=0,totalTries=0,mode="easy",fuel=0,fuelMax=1;
 
-function show(v){VIEWS.forEach(x=>$(x).hidden=x!==v);$("road").hidden=!journey||v==="upload"||v==="loading"}
+function show(v){VIEWS.forEach(x=>$(x).hidden=x!==v);$("road").hidden=!journey||v==="upload"||v==="loading";$("fuel").hidden=$("road").hidden}
 function setErr(m){$("err").textContent=m}
 
 // theme
@@ -144,7 +149,7 @@ $("go").onclick=async()=>{
     const r=await fetch("/api/journey",{method:"POST",body:fd});
     const d=await r.json();
     if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Could not plan the trip.");
-    journey=d;plan=breakPlan(d.slide_count);si=0;totalTries=0;buildRoad();lockMode(true);enterStop();
+    journey=d;si=0;totalTries=0;buildRoad();lockMode(true);startFuel();enterStop();
   }catch(e){journey=null;show("upload");setErr(e.message)}
 };
 
@@ -161,11 +166,33 @@ $("m-easy").onclick=()=>setMode("easy");$("m-hard").onclick=()=>setMode("hard");
 function Q(){const x=journey.stops[si].questions[qi];return typeof x==="string"?{prompt:x,options:[]}:x}
 function isEasy(){return mode==="easy"&&(Q().options||[]).length===4}
 
-// breaks: longer decks get longer, slightly more frequent breaks
-function breakPlan(n){return{every:n<=15?4:3,minutes:n<=15?2:n<=40?3:5}}
+// fuel: every answer burns fuel. Run dry before camp and the trip ends.
+// Start fuel = questions x (easy 3 / hard 4) + 2 per stop. Tweak the numbers here.
+const FUEL={easy:3,hard:4,stop:2,right:1,wrong:5};
+function startFuel(){
+  const Q=journey.stops.reduce((n,s)=>n+s.questions.length,0);
+  fuelMax=Q*FUEL[mode]+journey.stops.length*FUEL.stop;fuel=fuelMax;paintFuel();
+}
+function paintFuel(){
+  $("fuel-fill").style.width=fuel/fuelMax*100+"%";
+  $("fuel-fill").classList.toggle("low",fuel/fuelMax<=.3);
+  $("fuel-num").textContent=`${fuel} / ${fuelMax}`;
+  $("fuel-bar").setAttribute("aria-valuenow",fuel);$("fuel-bar").setAttribute("aria-valuemax",fuelMax);
+}
+// Returns true if the trip ended. Solving the very last question still counts as arriving.
+function burn(n,solved){
+  fuel=Math.max(0,fuel-n);paintFuel();
+  const lastQ=si===journey.stops.length-1&&qi===journey.stops[si].questions.length-1;
+  if(fuel===0&&!(solved&&lastQ)){gameOver();return true}
+  return false;
+}
+function gameOver(){
+  $("over-text").textContent=`You broke down at stop ${si+1} of ${journey.stops.length}.`;
+  show("over");
+}
 
 // road
-function pct(i){const n=journey.stops.length;return n<2?50:i/(n-1)*100}
+function pct(i){const n=journey.stops.length;return n<2?50:Math.min(i,n-1)/(n-1)*100}
 function buildRoad(){
   const box=$("stops");box.replaceChildren();
   journey.stops.forEach((s,i)=>{
@@ -204,14 +231,16 @@ $("notes-btn").onclick=()=>{$("notes").hidden=!$("notes").hidden};
 function choose(o,b){
   const q=Q();totalTries++;
   if(o.toLowerCase()!==q.answer.toLowerCase()){
+    if(burn(FUEL.wrong,false))return;
     b.classList.add("bad");b.disabled=true;
     $("verdict").hidden=false;$("verdict").className="verdict fail";$("gauge").hidden=true;
-    $("feedback").textContent="Not quite. Try another answer.";$("hint").textContent="";$("next").hidden=true;
+    $("feedback").textContent=`Not quite. −${FUEL.wrong} fuel. Try another answer.`;$("hint").textContent="";$("next").hidden=true;
     return;
   }
+  if(burn(FUEL.right,true))return;
   b.classList.add("good");
   for(const x of $("options").children)x.disabled=true;
-  showVerdict({passed:true,score:10,feedback:`Correct! ${q.explanation||""}`,hint:""});
+  showVerdict({passed:true,score:10,feedback:`Correct! −${FUEL.right} fuel. ${q.explanation||""}`,hint:""});
 }
 
 async function check(){
@@ -224,7 +253,10 @@ async function check(){
       body:JSON.stringify({stop_title:s.title,key_points:s.key_points,question:q.prompt,reference:q.answer?`${q.answer}. ${q.explanation||""}`:"",answer})});
     const d=await r.json();
     if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Could not check that answer.");
-    tries++;totalTries++;showVerdict(d);
+    tries++;totalTries++;
+    const cost=Math.max(1,11-d.score);
+    if(burn(cost,d.passed))return;
+    d.feedback+=` (−${cost} fuel)`;showVerdict(d);
   }catch(e){
     $("verdict").hidden=false;$("verdict").className="verdict fail";$("gauge").hidden=false;
     $("gauge-fill").style.width="0";$("feedback").textContent=e.message;$("hint").textContent="";$("next").hidden=true;
@@ -249,32 +281,20 @@ $("next").onclick=()=>{
   const s=journey.stops[si];
   if(qi<s.questions.length-1){qi++;renderQuestion();return}
   if(si===journey.stops.length-1){finish();return}
-  if((si+1)%plan.every===0)startBreak();else advance();
+  advance();
 };
 function advance(){si++;enterStop()}
-
-// breaks
-function startBreak(){
-  const end=Date.now()+plan.minutes*60000;
-  $("tip").textContent=TIPS[Math.floor(Math.random()*TIPS.length)];
-  $("resume").textContent="Skip break";show("pause");
-  const tick=()=>{
-    const left=Math.max(0,end-Date.now()),s=Math.ceil(left/1000);
-    $("clock").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
-    if(!left){clearInterval(timer);$("resume").textContent="Back on the road"}
-  };
-  tick();clearInterval(timer);timer=setInterval(tick,500);
-}
-$("resume").onclick=()=>{clearInterval(timer);advance()};
 
 // finish
 function finish(){
   si=journey.stops.length;updateRoad();
   const n=journey.stops.length;
-  $("summary").textContent=`You cleared all ${n} stops of “${journey.title}” with ${totalTries} answer${totalTries===1?"":"s"} checked.`;
+  $("summary").textContent=`You cleared all ${n} stops of “${journey.title}” with ${totalTries} answer${totalTries===1?"":"s"} checked and ${fuel} fuel left.`;
   show("finish");
 }
-$("again").onclick=()=>{journey=null;lockMode(false);file=null;$("file").value="";$("file-name").textContent="Drag your slides here";$("go").disabled=true;show("upload")};
+function reset(){journey=null;lockMode(false);file=null;$("file").value="";$("file-name").textContent="Drag your slides here";$("go").disabled=true;show("upload")}
+$("again").onclick=reset;$("again2").onclick=reset;
+$("retry").onclick=()=>{si=0;qi=0;totalTries=0;startFuel();buildRoad();enterStop()};
 </script>
 </body>
 </html>
