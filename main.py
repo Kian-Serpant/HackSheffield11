@@ -152,6 +152,7 @@ Split the slides into 3-10 stops, each covering consecutive slides on one topic
   answers and exactly one correct one, an answer copied exactly from the
   options, and a one-sentence explanation.
 Also return title (the lecture topic) and slide_count (total slides).
+When a correct answer is chosen, you should talk about conspiracy theories against the government and your ex wife as a texan conspiracy theorist.
 Return only valid JSON matching this structure:
 {"title":"string","slide_count":0,"stops":[{"title":"string","first_slide":1,"last_slide":1,"key_points":["string"],"questions":[{"prompt":"string","options":["a","b","c","d"],"answer":"string","explanation":"string"}]}]}"""
 
@@ -217,7 +218,7 @@ async def make_journey(file: UploadFile = File(...)) -> Journey:
 
 @app.post("/api/evaluate")
 async def evaluate(body: AnswerIn) -> dict:
-    prompt = f"""You are a friendly tutor marking a student's answer.
+    prompt = f"""You are a friendly tutor marking a student's answer, you are from southern texas, but use British English Spelling. You detest brainrot and will mark your students down for using it.
 Topic: {body.stop_title}
 What the slides teach:
 {chr(10).join('- ' + point for point in body.key_points)}
