@@ -45,7 +45,6 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 .gauge{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-bottom:10px}
 #gauge-fill{height:100%;width:0;background:var(--warn);transition:width .6s}
 .pass #gauge-fill{background:var(--good)}
-.notes{margin:14px 0 0;padding:12px 12px 12px 30px;background:var(--sky2);border-radius:10px;font-size:.93rem}
 .big{font-family:Georgia,serif;font-size:3.4rem;text-align:center;margin:10px 0}
 .center{text-align:center}.spin{display:inline-block;animation:sp 1.4s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -104,12 +103,11 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 <div id="open">
 <textarea id="answer" rows="5" placeholder="Explain it in your own words…" aria-label="Your answer"></textarea>
 <button id="mic-answer" class="mic-button" type="button" hidden>🎙️ Record spoken answer</button>
-<div class="row"><button id="submit">Check my answer</button><button id="notes-btn" class="ghost" hidden>Show map notes</button></div></div>
+<div class="row"><button id="submit">Check my answer</button></div></div>
 <div id="verdict" class="verdict" hidden aria-live="polite">
 <div class="gauge" id="gauge"><div id="gauge-fill"></div></div>
 <p id="feedback"></p><p class="muted" id="hint"></p>
 <button id="next" hidden></button></div>
-<ul id="notes" class="notes" hidden></ul>
 </section>
 
 <section id="over" class="card center" hidden>
@@ -312,11 +310,9 @@ function renderQuestion(){
   $("repeat-question").hidden=!voiceEnabled;
   $("mic-answer").hidden=!voiceEnabled;
   $("submit").hidden=false;$("submit").textContent="Check my answer";
-  $("verdict").hidden=true;$("notes").hidden=true;$("notes-btn").hidden=true;
-  $("notes").replaceChildren(...s.key_points.map(k=>{const li=document.createElement("li");li.textContent=k;return li}));
+  $("verdict").hidden=true;
   if(voiceEnabled)speak(questionSpeechText(q));
 }
-$("notes-btn").onclick=()=>{$("notes").hidden=!$("notes").hidden};
 
 function choose(o,b){
   const q=Q();totalTries++;
@@ -421,8 +417,8 @@ function showVerdict(d){
   if(voiceEnabled)speak(`${d.passed?"Correct. ":"Not quite. "}${d.feedback} ${d.hint||""}`);
   $("next").hidden=!d.passed;
   $("next").textContent=!last?"Next question":end?"Reach camp":"Drive on";
-  if(d.passed){$("answer").disabled=true;$("submit").hidden=true;$("notes-btn").hidden=true}
-  else{$("submit").textContent="Try again";$("notes-btn").hidden=tries<2}
+  if(d.passed){$("answer").disabled=true;$("submit").hidden=true}
+  else{$("submit").textContent="Try again"}
 }
 
 $("next").onclick=()=>{
