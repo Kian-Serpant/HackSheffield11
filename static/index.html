@@ -10,7 +10,7 @@
         --sky2: #f1f0dc;
         --card: #fffdf6;
         --ink: #1f2a1c;
-        --muted: #5d6b58;
+        --muted: #000000;
         --accent: #2f5d3a;
         --accent-ink: #fff;
         --line: #d9dcc8;
@@ -30,7 +30,7 @@
         --sky2: #1b2b22;
         --card: #16241c;
         --ink: #e4eddc;
-        --muted: #98a893;
+        --muted: #ffffff;
         --accent: #8bc995;
         --accent-ink: #0d1713;
         --line: #2a3d31;
@@ -46,7 +46,7 @@
       body {
         margin: 0;
         min-height: 100vh;
-        padding: 20px 16px 150px;
+        padding: 20px 0 150px;
         color: var(--ink);
         background-color: var(--sky1);
         background-image: url("/static/LightModeBackground.png");
@@ -68,17 +68,20 @@
       }
 
       .wrap {
+        width: calc(100% - 32px);
         max-width: 720px;
         margin: 0 auto;
       }
 
       header {
         display: flex;
+        width: 100%;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
         margin-bottom: 18px;
+        padding-left: 16px;
       }
 
       .hdr {
@@ -125,11 +128,6 @@
         flex-direction: column;
         width: 100%;
         max-width: none;
-      }
-
-      body:has(#upload:not([hidden])) header {
-        width: min(720px, calc(100% - 32px));
-        margin: 0 auto 18px;
       }
 
       body:has(#upload:not([hidden])) #upload {
@@ -470,41 +468,41 @@
   </head>
 
   <body>
-    <div class="wrap">
-      <header>
-        <h1>Educational Roadtrip with Crazy Hank</h1>
+    <header>
+      <h1>Educational Roadtrip with Crazy Hank</h1>
 
-        <div class="hdr">
-          <div class="seg" role="group" aria-label="Difficulty">
-            <button id="m-easy" aria-pressed="true" title="Multiple choice">
-              Easy
-            </button>
-
-            <button
-              id="m-hard"
-              aria-pressed="false"
-              title="Type your own answers"
-            >
-              Hard
-            </button>
-          </div>
+      <div class="hdr">
+        <div class="seg" role="group" aria-label="Difficulty">
+          <button id="m-easy" aria-pressed="true" title="Multiple choice">
+            Easy
+          </button>
 
           <button
-            id="voice-toggle"
-            class="voice-button ghost"
-            type="button"
+            id="m-hard"
             aria-pressed="false"
-            title="Enable the spoken guide"
+            title="Type your own answers"
           >
-            🔊 <span>Enable voice guide</span>
-          </button>
-
-          <button id="theme" class="ghost" aria-label="Toggle dark mode">
-            🌙
+            Hard
           </button>
         </div>
-      </header>
 
+        <button
+          id="voice-toggle"
+          class="voice-button ghost"
+          type="button"
+          aria-pressed="false"
+          title="Enable the spoken guide"
+        >
+          🔊 <span>Enable voice guide</span>
+        </button>
+
+        <button id="theme" class="ghost" aria-label="Toggle dark mode">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <div class="wrap">
       <div id="fuel" class="fuel" hidden>
         <span>⛽ Fuel</span>
 
