@@ -3,3 +3,5 @@ uvicorn[standard]
 python-multipart
 google-genai
 python-pptx
+elevenlabs
+python-dotenv

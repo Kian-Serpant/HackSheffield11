@@ -1,13 +1,18 @@
 import asyncio
+import io
 import os
 import random
 import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+from dotenv import load_dotenv
+from elevenlabs import ElevenLabs
 from google import genai
 from pydantic import BaseModel, Field
+
+load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -51,6 +56,10 @@ class AnswerIn(BaseModel):
     question: str = Field(max_length=500)
     reference: str = Field(default="", max_length=800)
     answer: str = Field(min_length=1, max_length=2000)
+
+
+class SpeechIn(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
 
 
 @app.get("/", response_class=FileResponse)
@@ -237,3 +246,84 @@ Return only valid JSON:
         "feedback": verdict.feedback,
         "hint": "" if score >= PASS_SCORE else verdict.hint,
     }
+
+
+def get_elevenlabs_client() -> ElevenLabs:
+    api_key = os.environ.get("ELEVENLABS_API_KEY")
+    if not api_key:
+        raise HTTPException(500, "ELEVENLABS_API_KEY is not set on the server.")
+    return ElevenLabs(api_key=api_key)
+
+
+def elevenlabs_error_detail(error: Exception) -> str:
+    status_code = getattr(error, "status_code", None)
+    body = getattr(error, "body", None)
+    if status_code == 401:
+        return "ElevenLabs rejected the server API key."
+    if status_code == 402:
+        return "ElevenLabs requires more credit or a subscription upgrade."
+    if status_code == 429:
+        return "ElevenLabs is rate-limited. Please try again shortly."
+    if isinstance(body, dict):
+        detail = body.get("detail")
+        if isinstance(detail, dict) and detail.get("message"):
+            return str(detail["message"])
+        if detail:
+            return str(detail)
+    return "The ElevenLabs API request failed."
+
+
+@app.post("/api/speech")
+async def text_to_speech(body: SpeechIn) -> Response:
+    client = get_elevenlabs_client()
+    try:
+        audio = await asyncio.to_thread(
+            lambda: client.text_to_speech.convert(
+                text=body.text,
+                voice_id="whxwQTE6cr2LGinpnxmx",
+                model_id="eleven_v3",
+                output_format="mp3_44100_128",
+            )
+        )
+        audio_bytes = b"".join(audio)
+        return Response(content=audio_bytes, media_type="audio/mpeg")
+    except HTTPException:
+        raise
+    except Exception as error:
+        print(
+            "ELEVENLABS TTS ERROR:",
+            getattr(error, "status_code", "unknown"),
+            repr(getattr(error, "body", None)),
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=elevenlabs_error_detail(error),
+        ) from error
+
+
+@app.post("/api/transcribe")
+async def transcribe_audio(audio: UploadFile = File(...)) -> dict:
+    client = get_elevenlabs_client()
+    data = await audio.read(10 * 1024 * 1024)
+    await audio.close()
+    if not data:
+        raise HTTPException(400, "No audio was recorded.")
+
+    try:
+        result = await asyncio.to_thread(
+            lambda: client.speech_to_text.convert(
+                file=io.BytesIO(data),
+                model_id="scribe_v3",
+            )
+        )
+        return {"text": result.text.strip()}
+    except Exception as error:
+        print(
+            "ELEVENLABS STT ERROR:",
+            getattr(error, "status_code", "unknown"),
+            repr(getattr(error, "body", None)),
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=elevenlabs_error_detail(error),
+        ) from error

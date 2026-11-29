@@ -23,6 +23,10 @@ button.ghost{background:transparent;color:var(--accent);border:1.5px solid var(-
 .seg button{padding:7px 12px;font-size:.85rem;background:transparent;color:var(--accent);border:1.5px solid var(--line)}
 .seg button:disabled{cursor:not-allowed}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.voice-button{display:flex;align-items:center;gap:7px}
+.voice-button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.mic-button{margin-top:10px;background:var(--sky2);color:var(--ink);border:1.5px solid var(--line)}
+.mic-button.recording{background:var(--warn);color:#fff;border-color:var(--warn)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
 .drop{display:grid;gap:10px;justify-items:center;text-align:center;padding:32px 16px;border:2px dashed var(--line);border-radius:14px;margin:18px 0 6px}
@@ -66,6 +70,7 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 <div class="hdr"><div class="seg" role="group" aria-label="Difficulty">
 <button id="m-easy" aria-pressed="true" title="Multiple choice">Easy</button>
 <button id="m-hard" aria-pressed="false" title="Type your own answers">Hard</button></div>
+<button id="voice-toggle" class="voice-button ghost" type="button" aria-pressed="false" title="Enable the spoken guide">🔊 <span>Enable voice guide</span></button>
 <button id="theme" class="ghost" aria-label="Toggle dark mode">🌙</button></div></header>
 <div id="road" class="road" hidden><div class="line"></div><div id="stops"></div><div id="car">🚙</div></div>
 
@@ -88,9 +93,11 @@ textarea{width:100%;margin-top:12px;padding:12px;font:inherit;color:var(--ink);b
 <section id="stop" class="card" hidden>
 <p class="muted" id="kicker"></p><h2 id="title"></h2><p class="muted" id="slides"></p>
 <p class="question" id="question"></p>
+<button id="repeat-question" class="ghost" type="button" hidden>🔊 Read question</button>
 <div class="options" id="options"></div>
 <div id="open">
 <textarea id="answer" rows="5" placeholder="Explain it in your own words…" aria-label="Your answer"></textarea>
+<button id="mic-answer" class="mic-button" type="button" hidden>🎙️ Record spoken answer</button>
 <div class="row"><button id="submit">Check my answer</button><button id="notes-btn" class="ghost" hidden>Show map notes</button></div></div>
 <div id="verdict" class="verdict" hidden aria-live="polite">
 <div class="gauge" id="gauge"><div id="gauge-fill"></div></div>
@@ -115,6 +122,85 @@ const $=id=>document.getElementById(id);
 const VIEWS=["upload","loading","stop","pause","finish"];
 const TIPS=["Look out a window and find something green.","Drink some water and stretch your shoulders.","Take a short walk. Your slides will wait.","Rest your eyes: look at something far away for 20 seconds."];
 let journey=null,file=null,si=0,qi=0,tries=0,totalTries=0,plan=null,timer=null,mode="easy";
+let voiceEnabled=false,voiceAudio=null,mediaRecorder=null,recordingChunks=[];
+let speechRequestId=0,speechController=null;
+let lastPointerButton=null,lastPointerDownAt=0;
+
+function announceButton(button){
+  if(!voiceEnabled&&button.id!=="voice-toggle")return;
+  const label=(button.getAttribute("aria-label")||button.title||button.innerText)
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,"")
+    .replace(/\s+/g," ")
+    .trim();
+  if(!label)return;
+  speak(label,!voiceEnabled);
+}
+
+function questionSpeechText(q){
+  if(!isEasy())return q.prompt;
+  return `${q.prompt} The choices are: A, ${q.options[0]}. B, ${q.options[1]}. C, ${q.options[2]}. D, ${q.options[3]}.`;
+}
+
+async function speak(text,force=false){
+  if((!voiceEnabled&&!force)||!text)return;
+  const requestId=++speechRequestId;
+  if(speechController)speechController.abort();
+  speechController=new AbortController();
+  if(voiceAudio){
+    voiceAudio.pause();
+    voiceAudio.currentTime=0;
+  }
+  try{
+    const r=await fetch("/api/speech",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text}),signal:speechController.signal});
+    if(!r.ok)throw new Error("Could not generate speech.");
+    if(requestId!==speechRequestId)return;
+    if(voiceAudio)voiceAudio.pause();
+    const audioUrl=URL.createObjectURL(await r.blob());
+    if(requestId!==speechRequestId){URL.revokeObjectURL(audioUrl);return;}
+    voiceAudio=new Audio(audioUrl);
+    voiceAudio.onended=()=>URL.revokeObjectURL(audioUrl);
+    await voiceAudio.play();
+  }catch(e){
+    if(e.name!=="AbortError"&&requestId===speechRequestId)setErr(e.message);
+  }
+}
+
+function stopSpeech(){
+  speechRequestId+=1;
+  if(speechController)speechController.abort();
+  if(voiceAudio){
+    voiceAudio.pause();
+    voiceAudio.currentTime=0;
+  }
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+}
+
+function setVoiceEnabled(enabled){
+  voiceEnabled=enabled;
+  $("voice-toggle").setAttribute("aria-pressed",enabled?"true":"false");
+  $("voice-toggle").querySelector("span").textContent=enabled?"Voice guide on":"Enable voice guide";
+  $("repeat-question").hidden=!enabled;
+  $("mic-answer").hidden=!enabled;
+  if(enabled)speak("Voice guide enabled. Questions, answers, and feedback will be read aloud.");
+  else stopSpeech();
+}
+$("voice-toggle").onclick=()=>{
+  stopSpeech();
+  setVoiceEnabled(!voiceEnabled);
+};
+$("repeat-question").onclick=()=>speak(questionSpeechText(Q()));
+document.addEventListener("pointerover",event=>{
+  const button=event.target.closest("button");
+  if(button&&!button.contains(event.relatedTarget))announceButton(button);
+});
+document.addEventListener("pointerdown",event=>{
+  lastPointerButton=event.target.closest("button");
+  lastPointerDownAt=Date.now();
+});
+document.addEventListener("focusin",event=>{
+  const button=event.target.closest("button");
+  if(button&&!(button===lastPointerButton&&Date.now()-lastPointerDownAt<1000))announceButton(button);
+});
 
 function show(v){VIEWS.forEach(x=>$(x).hidden=x!==v);$("road").hidden=!journey||v==="upload"||v==="loading"}
 function setErr(m){$("err").textContent=m}
@@ -195,9 +281,12 @@ function renderQuestion(){
     b.onclick=()=>choose(o,b);return b;
   }));
   $("answer").value="";$("answer").disabled=false;
+  $("repeat-question").hidden=!voiceEnabled;
+  $("mic-answer").hidden=!voiceEnabled;
   $("submit").hidden=false;$("submit").textContent="Check my answer";
   $("verdict").hidden=true;$("notes").hidden=true;$("notes-btn").hidden=true;
   $("notes").replaceChildren(...s.key_points.map(k=>{const li=document.createElement("li");li.textContent=k;return li}));
+  if(voiceEnabled)speak(questionSpeechText(q));
 }
 $("notes-btn").onclick=()=>{$("notes").hidden=!$("notes").hidden};
 
@@ -207,6 +296,7 @@ function choose(o,b){
     b.classList.add("bad");b.disabled=true;
     $("verdict").hidden=false;$("verdict").className="verdict fail";$("gauge").hidden=true;
     $("feedback").textContent="Not quite. Try another answer.";$("hint").textContent="";$("next").hidden=true;
+    if(voiceEnabled)speak("Not quite. Try another answer.");
     return;
   }
   b.classList.add("good");
@@ -234,11 +324,68 @@ async function check(){
 $("submit").onclick=check;
 $("answer").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))check()});
 
+$("mic-answer").onclick=async()=>{
+  if(mediaRecorder&&mediaRecorder.state==="recording"){
+    mediaRecorder.stop();return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+    setErr("Voice recording is not supported by this browser.");
+    return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recordingChunks=[];
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>{if(e.data.size)recordingChunks.push(e.data)};
+    mediaRecorder.onstop=async()=>{
+      stream.getTracks().forEach(track=>track.stop());
+      $("mic-answer").classList.remove("recording");
+      $("mic-answer").textContent="🎙️ Record spoken answer";
+      const blob=new Blob(recordingChunks,{type:mediaRecorder.mimeType||"audio/webm"});
+      const fd=new FormData();fd.append("audio",blob,"answer.webm");
+      $("mic-answer").disabled=true;$("mic-answer").textContent="Transcribing…";
+      try{
+        const r=await fetch("/api/transcribe",{method:"POST",body:fd});
+        const d=await r.json();
+        if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Could not transcribe the recording.");
+        $("answer").value=d.text;
+        if(isEasy()){
+          const q=Q();
+          const normalized=d.text.toLowerCase().trim();
+          let index=["a","b","c","d"].findIndex(letter=>{
+            const spokenLetter=new RegExp(`(^|\\s)${letter}(\\s|$|[,.])`);
+            return spokenLetter.test(normalized);
+          });
+          const normalizedWords=normalized.replace(/[^\p{L}\p{N}\s]/gu," ");
+          let match=index>=0?q.options[index]:undefined;
+          if(!match){
+            match=q.options.find(option=>{
+              const optionWords=option.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").trim();
+              return optionWords&&normalizedWords.includes(optionWords);
+            });
+          }
+          if(match){
+            const matchIndex=q.options.indexOf(match);
+            const button=Array.from($("options").children)[matchIndex];
+            if(button)choose(match,button);
+          }else{
+            setErr("I heard the answer, but could not match it to A, B, C, or D. Please try again.");
+          }
+        }
+      }catch(e){setErr(e.message)}finally{$("mic-answer").disabled=false;$("mic-answer").textContent="🎙️ Record spoken answer"}
+    };
+    mediaRecorder.start();
+    $("mic-answer").classList.add("recording");
+    $("mic-answer").textContent="⏹ Stop recording";
+  }catch(e){setErr("Microphone access was not granted.");}
+};
+
 function showVerdict(d){
   const last=qi===journey.stops[si].questions.length-1,end=si===journey.stops.length-1;
   $("verdict").hidden=false;$("verdict").className="verdict "+(d.passed?"pass":"fail");
   $("gauge").hidden=isEasy();$("gauge-fill").style.width=d.score*10+"%";
   $("feedback").textContent=d.feedback;$("hint").textContent=d.hint||"";
+  if(voiceEnabled)speak(`${d.passed?"Correct. ":"Not quite. "}${d.feedback} ${d.hint||""}`);
   $("next").hidden=!d.passed;
   $("next").textContent=!last?"Next question":end?"Reach camp":"Drive on";
   if(d.passed){$("answer").disabled=true;$("submit").hidden=true;$("notes-btn").hidden=true}
